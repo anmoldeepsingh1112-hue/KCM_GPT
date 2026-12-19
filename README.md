@@ -120,11 +120,11 @@ KCM_GPT/
 
 ### Database
 
-- SQLite for initial development
+- PostgreSQL as the primary production database
 
-- PostgreSQL as a possible future deployment database
+- SQLite for isolated automated tests
 
-- Alembic for database migrations
+- Alembic for explicit database migrations
 
 
 
@@ -215,6 +215,73 @@ The immediate objective is to build a stable, testable foundation.
 
 
 Advanced cognitive capabilities, persistent learning, and other experimental features will be considered after the foundational architecture is working reliably.
+
+## Backend setup
+
+The backend requires Python 3.12 and [uv](https://docs.astral.sh/uv/). The project
+declares its Python version in `.python-version`; `uv` uses it when selecting Python.
+
+### Windows PowerShell
+
+Install `uv` from an elevated PowerShell prompt, then open a new terminal:
+
+```powershell
+winget install --id astral-sh.uv --exact
+```
+
+From the repository root, install Python 3.12 and the locked project dependencies,
+then start the API:
+
+```powershell
+uv python install 3.12
+uv sync --locked
+uv run uvicorn backend.app.main:app --reload
+```
+
+### Windows Command Prompt
+
+```bat
+winget install --id astral-sh.uv --exact
+```
+
+Open a new Command Prompt, change to the repository root, and run:
+
+```bat
+uv python install 3.12
+uv sync --locked
+uv run uvicorn backend.app.main:app --reload
+```
+
+The health endpoint is available at `http://127.0.0.1:8000/api/v1/health`.
+Run checks from the repository root with:
+
+```text
+uv run pytest
+uv run ruff check backend
+uv run ruff format --check backend
+```
+
+### Database configuration and migrations
+
+Set `KCM_DATABASE_URL` through the process environment or deployment secret manager
+when database access is needed. Production URLs must use the `postgresql+psycopg`
+driver and include `sslmode=verify-full`. Production migrations require a separate
+`KCM_MIGRATION_DATABASE_URL` using a migration-only database role. The application
+does not run migrations during startup.
+
+Run migrations explicitly from the repository root after setting the appropriate
+database URL:
+
+```text
+uv run alembic -c backend/migrations/alembic.ini upgrade head
+```
+
+### TestClient compatibility note
+
+The currently locked Starlette TestClient emits an upstream deprecation warning when it
+falls back to the approved `httpx` dependency and recommends `httpx2`. The fallback
+continues to pass the P0 tests. P0 does not add `httpx2`; review this compatibility when
+updating the dependency lockfile.
 
 
 
